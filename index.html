@@ -1,0 +1,85 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LeadHunter AI – صيّاد العملاء</title><style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Tahoma,sans-serif;background:#0d1526;color:#eef}header{padding:16px 20px;background:linear-gradient(90deg,#065f46,#0ea5e9);display:flex;justify-content:space-between;align-items:center}
+main{max-width:1150px;margin:auto;padding:16px}.card{background:#16213c;border:1px solid #26355e;border-radius:14px;padding:16px;margin:12px 0}
+input,textarea,select,button{font:inherit;border-radius:10px;border:1px solid #33477c;background:#0f1930;color:#eef;padding:9px}button{background:#059669;border:0;cursor:pointer}button.ghost{background:#22335c}button.danger{background:#b91c1c}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.kpi{background:#1d2c52;border-radius:12px;padding:12px;text-align:center}.kpi b{font-size:24px;display:block}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{border-bottom:1px solid #26355e;padding:6px;text-align:right}.muted{color:#a9b6d3}.badge{border-radius:999px;padding:2px 9px;font-size:12px;background:#22335c}
+.hot{background:#7f1d1d}.warm{background:#713f12}.cold{background:#1e3a5f}.blocked{background:#111;color:#f87171}
+.bar{height:14px;background:#0f1930;border-radius:7px;overflow:hidden}.bar i{display:block;height:100%;background:#0ea5e9}pre{white-space:pre-wrap;background:#0f1930;padding:10px;border-radius:10px}
+</style></head><body>
+<header><div><b style="font-size:22px">LeadHunter AI</b> <span>عملاؤك من استيرادك أنت — لا عملاء مخترعين أبدًا</span></div><span id="who"></span></header>
+<main>
+<section class="card" id="auth"><h2>تسجيل / دخول</h2><div class="row"><input id="name" placeholder="الاسم"><input id="email" placeholder="الإيميل"><input id="pass" type="password" placeholder="كلمة المرور"></div>
+<p class="row"><button onclick="auth('register')">حساب جديد (أول حساب = Super Admin)</button><button class="ghost" onclick="auth('login')">دخول</button></p><p class="muted" id="authmsg"></p></section>
+
+<section class="card"><h2>مساحة العمل والعرض</h2>
+<div class="row"><select id="ws" onchange="refresh()"></select><input id="wsname" placeholder="اسم مساحة جديدة"><button class="ghost" onclick="newWs()">+ مساحة</button></div>
+<p class="muted">بيانات عرضك تُستخدم في مسودات التواصل:</p>
+<div class="row"><input id="o_product" placeholder="المنتج"><input id="o_price" placeholder="السعر (ريال)"><input id="o_discount" placeholder="الخصم (ريال)"><input id="o_final" placeholder="السعر النهائي"><input id="o_feat" placeholder="المميزات"></div>
+<p class="row"><button onclick="saveOffer()">حفظ العرض</button></p>
+<p class="muted">🔌 المصادر الخارجية: إعدادات فقط في هذه النسخة — لا يوجد اتصال فعلي، والعملاء يدخلون بالاستيراد أو الإدخال اليدوي فقط. 💳 الدفع في وضع تجريبي (بدون بطاقة حقيقية).</p></section>
+
+<section class="card"><h2>📊 التحليلات (من عملائك الفعليين)</h2><div class="kpis" id="kpis"></div><div id="bars" style="margin-top:10px"></div></section>
+
+<section class="card"><h2>١) استيراد عملاء (CSV أو قائمة أرقام)</h2>
+<textarea id="csv" rows="5" style="width:100%" placeholder="name,phone,company,city,quantity,status&#10;أو الصق أرقام جوال فقط، كل رقم في سطر"></textarea>
+<div class="row"><input type="file" id="file" accept=".csv,.txt"><input id="src" placeholder="المصدر (اختياري)"><button onclick="doImport()">استيراد مع إزالة التكرار</button></div>
+<p id="imprep" class="muted"></p>
+<h3>أو إضافة يدوية</h3>
+<div class="row"><input id="m_name" placeholder="الاسم"><input id="m_phone" placeholder="الجوال 05xxxxxxxx"><input id="m_company" placeholder="الشركة"><input id="m_city" placeholder="المدينة"><input id="m_qty" type="number" placeholder="الكمية"><button onclick="addLead()">إضافة</button></div>
+<p id="mmsg" class="muted"></p></section>
+
+<section class="card"><h2>٢) العملاء وخط المراحل</h2>
+<div class="row"><select id="fstatus" onchange="refresh()"><option value="">كل الحالات</option></select><input id="q" placeholder="بحث بالاسم/الرقم/الشركة/المدينة" oninput="refresh()"><button class="ghost" onclick="exportCsv()">تصدير CSV</button></div>
+<div style="overflow:auto"><table><thead><tr><th>الاسم</th><th>الجوال</th><th>الشركة/المدينة</th><th>الكمية</th><th>التقييم</th><th>الحالة</th><th>متابعة</th><th>إجراءات</th></tr></thead><tbody id="tbody"></tbody></table></div>
+<p class="muted">التقييم بقواعد شفافة محسوبة على السيرفر (مرّر فوقه لترى العوامل) — ليس خدمة ذكاء اصطناعي خارجية. العميل «غير راغب» محظور من مسودات التواصل على السيرفر.</p></section>
+
+<section class="card"><h2>٣) مسودة تواصل (لهجة سعودية)</h2>
+<p class="muted" id="draftfor">اختر عميلًا من الجدول بزر «مسودة».</p>
+<label><input type="checkbox" id="approved"> أوافق صراحةً على إنشاء مسودة لهذا العميل (المسودة لا تُرسل تلقائيًا)</label>
+<p class="row"><button onclick="makeDraft()">إنشاء المسودة</button><button class="ghost" onclick="copyDraft()">نسخ</button></p>
+<pre id="draft"></pre></section>
+</main>
+<script>
+let token=localStorage.getItem('lh_token')||'',me=null,workspaces=[],statuses=[],selected=null;
+const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function api(method,path,body){const r=await fetch(path,{method,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:body?JSON.stringify(body):undefined});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||r.status);return d}
+async function auth(kind){try{const d=await api('POST','/api/'+kind,{name:$('name').value,email:$('email').value,password:$('pass').value});token=d.token;localStorage.setItem('lh_token',token);await boot()}catch(e){$('authmsg').textContent=e.message}}
+async function boot(){if(!token)return;const d=await api('GET','/api/bootstrap');me=d.user;workspaces=d.workspaces;statuses=d.statuses;
+ $('who').textContent=me.name+' ('+me.role+')';$('auth').style.display='none';
+ $('ws').innerHTML=workspaces.map(w=>`<option value="${w.id}">${esc(w.name)}</option>`).join('');
+ $('fstatus').innerHTML='<option value="">كل الحالات</option>'+statuses.map(s=>`<option>${s}</option>`).join('');
+ fillOffer();refresh()}
+function curWs(){return workspaces.find(w=>w.id===$('ws').value)||workspaces[0]}
+function fillOffer(){const o=(curWs()||{}).offer||{};$('o_product').value=o.product||'';$('o_price').value=o.price||'';$('o_discount').value=o.discount||'';$('o_final').value=o.finalPrice||'';$('o_feat').value=o.features||''}
+async function newWs(){const d=await api('POST','/api/workspaces',{name:$('wsname').value});workspaces.push(d.workspace);$('ws').innerHTML=workspaces.map(w=>`<option value="${w.id}">${esc(w.name)}</option>`).join('');$('ws').value=d.workspace.id;fillOffer();refresh()}
+async function saveOffer(){const offer={product:$('o_product').value,price:$('o_price').value,discount:$('o_discount').value,finalPrice:$('o_final').value,features:$('o_feat').value};
+ const d=await api('POST','/api/settings',{workspaceId:curWs().id,offer});curWs().offer=d.workspace.offer;alert('تم حفظ العرض')}
+async function doImport(){try{let text=$('csv').value;const f=$('file').files[0];if(f)text=await f.text();
+ const d=await api('POST','/api/leads/import',{workspaceId:curWs().id,text,source:$('src').value||'import'});const r=d.report;
+ $('imprep').textContent=`الإجمالي ${r.total} | تم استيراد ${r.imported} | مكرر ${r.duplicates} | غير صالح ${r.invalid} | «غير راغب» محظور ${r.optOut}`;refresh()}catch(e){$('imprep').textContent=e.message}}
+async function addLead(){try{await api('POST','/api/leads',{workspaceId:curWs().id,name:$('m_name').value,phone:$('m_phone').value,company:$('m_company').value,city:$('m_city').value,quantity:$('m_qty').value});$('mmsg').textContent='تمت الإضافة';refresh()}catch(e){$('mmsg').textContent=e.message}}
+const gradeAr={hot:'🔥 ساخن',warm:'دافئ',cold:'بارد',blocked:'🚫 محظور'};
+async function refresh(){if(!curWs())return;fillOffer();
+ const a=(await api('GET','/api/analytics?workspaceId='+curWs().id)).analytics;
+ $('kpis').innerHTML=[['إجمالي العملاء',a.total],['قابل للتواصل',a.contactable],['غير راغب 🚫',a.optOut],['ساخن 🔥',a.hot],['متوسط التقييم',a.avgScore],['نسبة التحويل %',a.conversionRate],['متابعات مستحقة',a.dueFollowUps]].map(([k,v])=>`<div class="kpi"><b>${v}</b>${k}</div>`).join('');
+ $('bars').innerHTML=statuses.map(s=>`<div class="row" style="align-items:center"><span style="flex:0 0 110px">${s}</span><div class="bar"><i style="width:${a.total?a.byStatus[s]/a.total*100:0}%"></i></div><span style="flex:0 0 40px">${a.byStatus[s]}</span></div>`).join('');
+ const d=await api('GET',`/api/leads?workspaceId=${curWs().id}&status=${encodeURIComponent($('fstatus').value)}&q=${encodeURIComponent($('q').value)}`);
+ $('tbody').innerHTML=d.leads.map(l=>`<tr><td>${esc(l.name)||'—'}</td><td dir="ltr">${esc(l.phone)}</td><td>${esc(l.company)} ${esc(l.city)}</td><td>${l.quantity||''}</td>
+ <td><span class="badge ${l.scoring.grade}" title="${esc(l.scoring.factors.map(f=>f.label+' +'+f.points).join('، '))}">${l.scoring.score} ${gradeAr[l.scoring.grade]}</span></td>
+ <td><select onchange="setStatus('${l.id}',this.value)">${statuses.map(s=>`<option ${s===l.status?'selected':''}>${s}</option>`).join('')}</select></td>
+ <td><input type="date" value="${l.followUp||''}" onchange="setFollow('${l.id}',this.value)"></td>
+ <td><button class="ghost" onclick="pick('${l.id}','${esc(l.name||l.phone)}')">مسودة</button> <button class="danger" onclick="delLead('${l.id}')">حذف</button></td></tr>`).join('')||'<tr><td colspan="8" class="muted">لا عملاء بعد — استورد أو أضف يدويًا.</td></tr>'}
+async function setStatus(id,status){await api('POST','/api/leads/update',{leadId:id,status});refresh()}
+async function setFollow(id,followUp){await api('POST','/api/leads/update',{leadId:id,followUp});refresh()}
+async function delLead(id){if(confirm('حذف العميل؟')){await api('POST','/api/leads/delete',{leadId:id});refresh()}}
+function pick(id,label){selected=id;$('draftfor').textContent='المسودة للعميل: '+label;$('approved').checked=false;$('draft').textContent=''}
+async function makeDraft(){if(!selected)return alert('اختر عميلًا أولًا');
+ try{const d=await api('POST','/api/leads/draft',{leadId:selected,approved:$('approved').checked});$('draft').textContent=d.draft+'\n\n— '+d.note}
+ catch(e){$('draft').textContent='⛔ '+e.message}}
+function copyDraft(){navigator.clipboard&&navigator.clipboard.writeText($('draft').textContent)}
+async function exportCsv(){const r=await fetch('/api/export?workspaceId='+curWs().id,{headers:{Authorization:'Bearer '+token}});const t=await r.text();
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download='leads.csv';a.click()}
+boot().catch(()=>{});
+</script></body></html>

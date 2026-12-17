@@ -1,0 +1,1 @@
+{"author":"Kareem Mohamed Fawzy","description":"Arabic-first B2B lead management — import-only leads, opt-out blocking, rule-based scoring","license":"MIT","main":"server.js","name":"leadhunter-ai","scripts":{"start":"node server.js","test":"node test.js"},"version":"1.0.0"}
